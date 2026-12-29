@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Aura Glass">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<title>Aura Glass music player</title>
+<meta name="claude:search" content="A liquid glass music player for your own audio files. Add songs once and they stay saved in this browser, with favorites, search, shuffle, repeat and lock screen controls.">
+<style>
+:root{color-scheme:light;--bg:#f3eef7;--a:#f7b5c4;--b:#b9cdf5;--ink:#17151d;--dim:#6d6877;--glass:rgba(255,255,255,.55);--edge:rgba(255,255,255,.85);--red:#fa2d48;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#14111c;--a:#5a1d3a;--b:#1d2c5c;--ink:#f6f4fa;--dim:#a7a1b4;--glass:rgba(40,35,54,.55);--edge:rgba(255,255,255,.14)}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#14111c;--a:#5a1d3a;--b:#1d2c5c;--ink:#f6f4fa;--dim:#a7a1b4;--glass:rgba(40,35,54,.55);--edge:rgba(255,255,255,.14)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{font:15px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink);background:radial-gradient(at 0 0,var(--a),transparent 60%),radial-gradient(at 100% 100%,var(--b),transparent 60%),var(--bg);display:flex;flex-direction:column;gap:10px;padding:10px}
+.glass{background:var(--glass);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);border:1px solid var(--edge);border-radius:26px;box-shadow:inset 0 1px 1px var(--edge),0 10px 30px rgba(50,20,70,.12)}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;border-radius:99px;padding:8px 13px}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.on{color:var(--red);font-weight:700}
+.red{background:var(--red);color:#fff;font-weight:600}
+main{flex:1;min-height:0;display:flex;flex-direction:column;padding:18px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:28px;letter-spacing:-.02em}
+#q{width:100%;margin:12px 0 8px;padding:10px 16px;border-radius:99px;border:1px solid var(--edge);background:var(--glass)}
+#list{flex:1;overflow:auto;list-style:none;padding:0}
+li{display:flex;align-items:center;border-radius:14px}
+li.now{background:rgba(250,45,72,.14)}
+.song{flex:1;min-width:0;text-align:left;border-radius:14px;display:flex;align-items:center;gap:12px}
+.song span{min-width:0}
+.art{width:48px;height:48px;flex:none;border-radius:10px;object-fit:cover;background:linear-gradient(135deg,#fa2d48,#f78a9c);color:#fff;display:grid;place-items:center;font-weight:700}
+.song b,.song small,#t,#s{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+small,#s,#msg{color:var(--dim)}
+#msg{font-size:13px;margin-top:6px}
+footer{padding:12px 16px;text-align:center}
+#seek,#vol{width:100%;accent-color:var(--red)}
+.row{display:flex;align-items:center;justify-content:center;gap:6px}
+#play{width:54px;height:54px;font-size:20px;padding:0}
+body{font-size:16px}
+h1{font-size:32px}
+main .glass,main button.glass{box-shadow:none}
+li{margin-bottom:4px;min-height:64px}
+li>button:not(.song){opacity:.7;font-size:18px}
+#all.on,#favs.on{background:rgba(250,45,72,.14)}
+#player{display:flex;align-items:center;gap:6px;text-align:left}
+#open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;cursor:pointer}
+#open>div:last-child{min-width:0}
+#cover{width:52px;height:52px;flex:none;border-radius:12px;background:linear-gradient(135deg,#fa2d48,#f78a9c) center/cover;color:#fff;display:grid;place-items:center;font-size:22px}
+#close,#seek,#time,#dur,#shuf,#rep,#prev,#player label{display:none}
+#player.full{position:fixed;inset:0;z-index:20;border:0;border-radius:0;flex-direction:column;justify-content:safe center;gap:16px;overflow:auto;text-align:center;background:linear-gradient(160deg,var(--a),var(--bg) 55%,var(--b));padding:calc(16px + env(safe-area-inset-top,0px)) 24px calc(16px + env(safe-area-inset-bottom,0px))}
+.full #close{display:block;font-size:30px;flex:none}
+.full #open{flex:none;flex-direction:column;width:100%;cursor:default;gap:18px}
+.full #open>div:last-child{width:100%}
+.full #cover{width:min(80vw,42vh);height:min(80vw,42vh);border-radius:24px;font-size:80px;box-shadow:0 20px 50px rgba(0,0,0,.28)}
+.full #t{font-size:24px}
+.full #seek{display:block;flex:none;max-width:520px}
+.full #time,.full #dur,.full #shuf,.full #rep,.full #prev{display:inline-block}
+.full label{display:block!important}
+.full .row{gap:10px}
+.full #play{width:72px;height:72px;font-size:28px}
+html:root:root{color-scheme:dark;--bg:#000;--a:#1c1016;--b:#0c1020;--ink:#fff;--dim:#a9a9b2;--glass:rgba(32,32,36,.72);--edge:rgba(255,255,255,.1);--red:#ff4d67}
+body,button,input,select{font-family:ui-rounded,'SF Pro Rounded',-apple-system,system-ui,sans-serif}
+html{background:#000}
+#add,#folder{min-height:42px;font-weight:600}
+#q{min-height:46px}
+li{background:rgba(255,255,255,.045);border-radius:18px}
+li.now{background:rgba(255,77,103,.2)}
+</style>
+</head>
+<body>
+<main class="glass">
+<header><h1>Aura Glass</h1><div><button class="red" id="add">Add files</button> <button id="folder" class="glass">Import folder</button></div></header>
+<input id="dir" type="file" webkitdirectory multiple hidden>
+<input id="q" type="search" placeholder="Search your songs" aria-label="Search your songs">
+<div><button id="all" class="on">All songs</button><button id="favs">Favorites</button></div>
+<ul id="list"></ul>
+<p id="msg" role="status"></p>
+<input id="file" type="file" multiple hidden>
+</main>
+<footer class="glass" id="player">
+<button id="close" aria-label="Close full screen player">⌄</button>
+<div id="open" role="button" tabindex="0" aria-label="Open full screen player"><div id="cover">♪</div><div><b id="t">Not playing</b><span id="s">Choose a song</span></div></div>
+<input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position">
+<div class="row"><small id="time">0:00</small>
+<button id="shuf" aria-label="Shuffle">⇄</button><button id="prev" aria-label="Previous">⏮︎</button>
+<button id="play" class="red" aria-label="Play or pause">▶︎</button>
+<button id="next" aria-label="Next">⏭︎</button><button id="rep" aria-label="Repeat one">↻</button>
+<small id="dur">0:00</small></div>
+<label><small>Sleep timer </small><select id="sleep" style="font:inherit;color:inherit;background:var(--glass);border:1px solid var(--edge);border-radius:99px;padding:5px 10px"><option value="0">Off</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">1 hour</option><option value="end">End of this song</option></select> <small id="left"></small></label>
+</footer>
+<audio id="au" preload="auto"></audio>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),au=$('au');
+let db,songs=[],cur=null,url,onlyFav=false,shuffle=false,repeat=false,history=[];
+const say=m=>$('msg').textContent=m;
+const fmt=n=>isFinite(n)?Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0'):'0:00';
+const tags=new Map();let paint;
+function meta(s){const n=s.name.replace(/\.[^.]+$/,''),p=n.split(' - '),g=tags.get(s.id)||{};return{title:g.title||(p.length>1?p.slice(1).join(' - '):n),artist:g.artist||(p.length>1?p[0]:'Unknown artist'),artwork:g.art?[{src:g.art}]:[]}}
+function readTags(s){
+  if(tags.has(s.id)||!window.jsmediatags)return;tags.set(s.id,{});
+  jsmediatags.read(s.blob,{onSuccess:({tags:x})=>{const p=x.picture,g={title:x.title,artist:x.artist};if(p)g.art=URL.createObjectURL(new Blob([new Uint8Array(p.data)],{type:p.format}));tags.set(s.id,g);clearTimeout(paint);paint=setTimeout(render,150);if(s===cur)show(s)},onError:()=>{}});
+}
+function show(s){const m=meta(s),art=m.artwork[0];$('cover').style.backgroundImage=art?'url("'+art.src+'")':'';$('cover').textContent=art?'':'♪';$('t').textContent=m.title;$('s').textContent=m.artist;if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata(m)}
+function tx(mode,fn){return new Promise((ok,no)=>{const t=db.transaction('songs',mode),r=fn(t.objectStore('songs'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})}
+const shown=()=>songs.filter(s=>(!onlyFav||s.fav)&&s.name.toLowerCase().includes($('q').value.toLowerCase()));
+function render(){
+  const l=$('list');l.textContent='';
+  for(const s of shown()){
+    const li=document.createElement('li'),m=meta(s);if(s===cur)li.className='now';
+    const b=document.createElement('button');b.className='song';
+    const t=document.createElement('b'),a=document.createElement('small');t.textContent=m.title;a.textContent=m.artist;
+    readTags(s);const art=m.artwork[0],c=document.createElement(art?'img':'div'),w=document.createElement('span');c.className='art';if(art){c.src=art.src;c.alt=''}else c.textContent=m.title[0]||'♪';w.append(t,a);b.append(c,w);b.onclick=()=>s===cur?full(true):start(s);
+    const f=document.createElement('button');f.textContent=s.fav?'♥︎':'♡';f.className=s.fav?'on':'';f.setAttribute('aria-label','Favorite');
+    f.onclick=()=>{s.fav=!s.fav;render();if(db)tx('readwrite',o=>o.put(s)).catch(()=>say('Could not save that favorite.'))};
+    const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label','Remove');
+    x.onclick=()=>{if(x.textContent==='✕'){x.textContent='Remove?';return}songs=songs.filter(v=>v!==s);render();if(db)tx('readwrite',o=>o.delete(s.id)).catch(()=>say('Could not remove it.'))};
+    li.append(b,f,x);l.append(li);
+  }
+  if(!l.children.length){const li=document.createElement('li');li.textContent=songs.length?'No songs match.':'Tap “Add music” and pick songs from Files. You only need to do it once.';l.append(li)}
+}
+function start(s,back){
+  if(cur&&!back&&cur!==s)history.push(cur);
+  cur=s;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(s.blob);au.src=url;au.play().catch(()=>say('Tap play to start.'));
+  show(s);
+  render();
+}
+function step(d){
+  if(d<0){if(au.currentTime>3){au.currentTime=0;return}const p=history.pop();if(p&&songs.includes(p))return start(p,true)}
+  const l=shown().length?shown():songs;if(!l.length)return;
+  let i=l.indexOf(cur);
+  if(shuffle&&d>0&&l.length>1){let j;do j=Math.random()*l.length|0;while(j===i);i=j}else i=i<0?0:(i+d+l.length)%l.length;
+  start(l[i]);
+}
+const toggle=()=>!cur?step(1):au.paused?au.play():au.pause();
+$('play').onclick=toggle;$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
+$('shuf').onclick=e=>e.currentTarget.classList.toggle('on',shuffle=!shuffle);
+$('rep').onclick=e=>e.currentTarget.classList.toggle('on',au.loop=repeat=!repeat);
+au.onplay=au.onpause=()=>$('play').textContent=au.paused?'▶︎':'❚❚';
+let until=0,tick;
+function sleepOff(pause){clearInterval(tick);until=0;$('sleep').value='0';$('left').textContent='';if(pause)au.pause()}
+function checkSleep(){if(!until)return;const r=(until-Date.now())/1000;if(r<=0)sleepOff(true);else $('left').textContent=fmt(r)+' left'}
+$('sleep').onchange=e=>{const v=e.target.value;clearInterval(tick);until=0;$('left').textContent='';if(+v){until=Date.now()+v*60000;tick=setInterval(checkSleep,1000);checkSleep()}};
+au.addEventListener('timeupdate',checkSleep);
+au.onended=()=>$('sleep').value==='end'?sleepOff():step(1);
+au.onerror=()=>say('This device cannot play that file type.');
+au.ontimeupdate=()=>{$('time').textContent=fmt(au.currentTime);$('dur').textContent=fmt(au.duration);$('seek').value=au.duration?au.currentTime/au.duration*1000:0};
+$('seek').oninput=e=>{if(au.duration)au.currentTime=e.target.value/1000*au.duration};
+if('mediaSession'in navigator)for(const[k,f]of Object.entries({play:()=>au.play(),pause:()=>au.pause(),nexttrack:()=>step(1),previoustrack:()=>step(-1),seekto:d=>au.currentTime=d.seekTime}))try{navigator.mediaSession.setActionHandler(k,f)}catch(e){}
+$('add').onclick=()=>$('file').click();
+const full=v=>$('player').classList.toggle('full',v&&!!cur);
+$('open').onclick=()=>full(true);$('close').onclick=()=>full(false);
+$('open').onkeydown=e=>{if(e.key==='Enter')full(true)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')full(false)});
+$('folder').onclick=()=>$('dir').click();
+$('file').onchange=$('dir').onchange=async e=>{
+  let added=0,unsaved=0,skipped=0;
+  const types={mp3:'audio/mpeg',m4a:'audio/mp4',mp4a:'audio/mp4',mp4:'audio/mp4',m4b:'audio/mp4',alac:'audio/mp4',aac:'audio/aac',flac:'audio/flac',wav:'audio/wav',aif:'audio/aiff',aiff:'audio/aiff',caf:'audio/x-caf',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg',webm:'audio/webm',wma:'audio/x-ms-wma',ec3:'audio/eac3',ac3:'audio/ac3'};
+  for(const f of e.target.files){
+    if(f.name.startsWith('.'))continue;
+    if(songs.some(s=>s.name===f.name&&s.blob.size===f.size))continue;
+    const type=types[f.name.split('.').pop().toLowerCase()]||(f.type.startsWith('audio/')?f.type:'');
+    if(!type){skipped++;continue}
+    let blob;try{blob=new Blob([await f.arrayBuffer()],{type})}catch(err){skipped++;continue}
+    const s={id:Date.now()+'-'+Math.random(),name:f.name,blob,fav:false};
+    songs.push(s);added++;say('Saving '+f.name);render();
+    try{await tx('readwrite',o=>o.put(s))}catch(err){unsaved++}
+  }
+  e.target.value='';
+  say(unsaved?unsaved+' songs will play now but could not be saved. Check free space, and do not use private browsing.':added+' songs saved.'+(skipped?' '+skipped+' files could not be read or are not audio.':''));
+};
+$('q').oninput=render;
+for(const id of['all','favs'])$(id).onclick=()=>{onlyFav=id==='favs';$('all').classList.toggle('on',!onlyFav);$('favs').classList.toggle('on',onlyFav);render()};
+render();
+try{
+  const r=indexedDB.open('aura-glass',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('songs',{keyPath:'id'});
+  r.onsuccess=async()=>{db=r.result;try{const saved=await tx('readonly',o=>o.getAll());songs=saved.concat(songs);render();say(saved.length+' saved songs loaded.');navigator.storage?.persist?.()}catch(e){say('Could not load saved songs.')}};
+  r.onerror=()=>say('Saving is unavailable here. Open in Safari or Chrome, outside private mode.');
+}catch(e){say('Saving is unavailable in this browser.')}
+</script>
+</body>
+</html>
